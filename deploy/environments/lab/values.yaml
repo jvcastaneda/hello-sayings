@@ -1,0 +1,39 @@
+# Values for the EKS lab (lab.codebee.org). Argo CD applies these on top of the
+# chart defaults; change them with a PR.
+
+dynamodb:
+  # Shared with dev: the lab is torn down nightly and has no table of its own
+  table: hello-sayings-dev
+
+aws:
+  region: us-west-1
+  # No access key: EKS Pod Identity hands the pod a role (codebee-lab-hello-sayings,
+  # created by the eks-lab repo) through the namespace's default service account.
+  existingSecret: ""
+
+ingress:
+  enabled: true
+  className: alb
+  annotations:
+    # Same as every other Ingress on the lab's shared ALB
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+    alb.ingress.kubernetes.io/healthcheck-path: /health
+  hosts:
+    - host: hello-sayings.lab.codebee.org
+      paths:
+        - path: /
+          pathType: Prefix
+
+metrics:
+  serviceMonitor:
+    enabled: true
+    labels:
+      release: kube-prometheus-stack
+  dashboard:
+    enabled: true
+  prometheusRule:
+    labels:
+      release: kube-prometheus-stack
+  # The lab's Prometheus keeps 35d, so the chart's 30d SLO window fits.

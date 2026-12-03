@@ -48,6 +48,12 @@ jobs:
             -f deploy/environments/dev/values.yaml \
             --api-versions monitoring.coreos.com/v1/PrometheusRule \
             --api-versions monitoring.coreos.com/v1/ServiceMonitor > /dev/null
+      - name: Render EKS lab environment
+        run: |
+          helm template hello-sayings charts/hello-sayings \
+            -f deploy/environments/lab/values.yaml \
+            --api-versions monitoring.coreos.com/v1/PrometheusRule \
+            --api-versions monitoring.coreos.com/v1/ServiceMonitor > /dev/null
 
   # Lints the rendered Prometheus rules and unit-tests the SLO burn-rate alerts
   alerts:
