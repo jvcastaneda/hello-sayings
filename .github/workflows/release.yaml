@@ -91,10 +91,12 @@ jobs:
           # Exported so yq's strenv() can read it in this step
           export VERSION="${GITHUB_REF_NAME#v}"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          yq -i '(.spec.sources[] | select(.chart == "hello-sayings")).targetRevision = strenv(VERSION)' \
-            deploy/argocd/apps/hello-sayings-dev.yaml
-          # Fail rather than open a PR that deploys the wrong version
-          grep -q "targetRevision: $VERSION$" deploy/argocd/apps/hello-sayings-dev.yaml
+          # dev (minikube) and the EKS lab run the same release
+          for app in deploy/argocd/apps/hello-sayings-dev.yaml deploy/argocd/lab/hello-sayings-lab.yaml; do
+            yq -i '(.spec.sources[] | select(.chart == "hello-sayings")).targetRevision = strenv(VERSION)' "$app"
+            # Fail rather than open a PR that deploys the wrong version
+            grep -q "targetRevision: $VERSION$" "$app"
+          done
           git diff
 
       # Needs "Allow GitHub Actions to create and approve pull requests" in repo settings.
@@ -108,6 +110,6 @@ jobs:
           commit-message: "Deploy ${{ env.VERSION }} to dev"
           title: "Deploy ${{ env.VERSION }} to dev"
           body: |
-            Points the dev Argo CD application at chart/image `${{ env.VERSION }}`.
+            Points the dev and EKS lab Argo CD applications at chart/image `${{ env.VERSION }}`.
             Argo CD syncs it once this is merged.
           labels: deploy

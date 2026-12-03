@@ -22,8 +22,9 @@ GET    /metrics          Prometheus metrics
 | `infra/bootstrap/` | One-time, admin-applied: Terraform state bucket, GitHub OIDC, CI roles |
 | `infra/modules/hello-sayings/` | DynamoDB table + the app's least-privilege IAM user |
 | `infra/envs/dev/` | The dev environment (one directory per environment) |
-| `deploy/argocd/` | Argo CD applications (app of apps) |
-| `deploy/environments/dev/values.yaml` | Helm values for dev |
+| `deploy/argocd/apps/` | Argo CD applications for dev (minikube, app of apps) |
+| `deploy/argocd/lab/` | Argo CD application for the EKS lab, synced by the lab's `hello-sayings-root` app |
+| `deploy/environments/<env>/values.yaml` | Helm values for dev and the lab |
 | `scripts/` | Argo CD bootstrap, app key rotation, alert rule tests |
 | `test/prometheus/` | promtool unit tests for the SLO burn-rate alerts |
 | `SLO.md` | SLIs, SLOs, burn-rate alerting, error budget policy |
@@ -49,7 +50,7 @@ Everything goes through a pull request to `main`:
 - **CI can't widen its own access.** The OIDC trust and the CI roles live in `infra/bootstrap`, which only an admin applies, from a laptop.
 - **The app's IAM user is boxed in twice:** an inline policy allows only `GetItem`/`PutItem`/`DeleteItem`/`Scan` on its own table, and CI can only create the user with the bootstrap permissions boundary attached. The apply role also can't remove that boundary or create access keys.
 - **The app's access key never touches Terraform state, git, or CI.** `scripts/rotate-app-key.sh` creates it with your credentials and writes it straight into the `hello-sayings-aws` Secret.
-- If this moves to EKS, drop the IAM user and Secret in favour of IRSA or Pod Identity (`aws.existingSecret: ""` plus a service account annotation). The app needs no code changes, because it uses the SDK's default credential chain.
+- **On the EKS lab there's no key at all:** EKS Pod Identity gives the pod the `codebee-lab-hello-sayings` role (same four actions on the same table), created and destroyed with the cluster by the eks-lab repo. The app needs no code changes, because it uses the SDK's default credential chain.
 
 ## One-time setup
 

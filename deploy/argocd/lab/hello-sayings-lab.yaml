@@ -1,0 +1,34 @@
+# The EKS lab (jvcastaneda/eks-lab) syncs this directory from its
+# hello-sayings-root Application, so the app comes back on every lab bring-up.
+# Kept apart from deploy/argocd/apps, which the minikube root app syncs.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: hello-sayings-lab
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: hello-sayings
+  sources:
+    # The released chart; the release workflow bumps this with dev's
+    - repoURL: ghcr.io/jvcastaneda/charts
+      chart: hello-sayings
+      targetRevision: 0.1.0
+      helm:
+        releaseName: hello-sayings
+        valueFiles:
+          - $values/deploy/environments/lab/values.yaml
+    # Environment values, from git
+    - repoURL: https://github.com/jvcastaneda/hello-sayings.git
+      targetRevision: main
+      ref: values
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
